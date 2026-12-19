@@ -1,0 +1,11 @@
+{
+  "document": "google_terms_of_service_en_in.pdf",
+  "pages": 20,
+  "chunks": 47,
+  "evidence_chunks_used": 18,
+  "risk_level": "MEDIUM",
+  "complete": true,
+  "llm_model": "gemma3:4b",
+  "embed_model": "all-MiniLM-L6-v2",
+  "llm_seconds": 89.7
+}

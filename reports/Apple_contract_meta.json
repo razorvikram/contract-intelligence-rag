@@ -1,0 +1,11 @@
+{
+  "document": "Apple_contract.pdf",
+  "pages": 28,
+  "chunks": 85,
+  "evidence_chunks_used": 20,
+  "risk_level": "HIGH",
+  "complete": true,
+  "llm_model": "gemma3:4b",
+  "embed_model": "all-MiniLM-L6-v2",
+  "llm_seconds": 100.6
+}

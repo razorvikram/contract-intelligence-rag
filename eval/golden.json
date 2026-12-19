@@ -1,0 +1,39 @@
+{
+  "_note": "Retrieval test set. Most questions are paraphrased (worded differently from the contract text); items with style 'exact' use the contract's own legal terms, the way a lawyer would search. A retrieved chunk counts as relevant if it contains any of the 'relevant_if_contains' terms (case-insensitive).",
+  "documents": {
+    "Apple_contract.pdf": [
+      {"q": "Can I get my money back for a purchase?", "relevant_if_contains": ["refund"]},
+      {"q": "Which state's law applies to this agreement?", "relevant_if_contains": ["governed by", "california"]},
+      {"q": "Can Apple close my account or stop providing the service?", "relevant_if_contains": ["terminat", "suspend"]},
+      {"q": "Who pays if someone sues because of how I used the service?", "relevant_if_contains": ["indemnif"]},
+      {"q": "Is there a cap on how much Apple pays for damages?", "relevant_if_contains": ["liabilit"]},
+      {"q": "Can children buy things on the store?", "relevant_if_contains": ["minor"]},
+      {"q": "How do I stop an auto-renewing plan?", "relevant_if_contains": ["cancel"]},
+      {"q": "Can my relatives use what I bought?", "relevant_if_contains": ["family sharing"]},
+      {"q": "Can I take the apps with me to other countries?", "relevant_if_contains": ["export"]},
+      {"q": "Do prices include sales tax or VAT?", "relevant_if_contains": ["tax"]},
+      {"q": "indemnification clause", "style": "exact", "relevant_if_contains": ["indemnif"]},
+      {"q": "refund policy", "style": "exact", "relevant_if_contains": ["refund"]},
+      {"q": "export control restrictions", "style": "exact", "relevant_if_contains": ["export"]},
+      {"q": "limitation of liability", "style": "exact", "relevant_if_contains": ["liabilit"]},
+      {"q": "Family Sharing rules", "style": "exact", "relevant_if_contains": ["family sharing"]}
+    ],
+    "google_terms_of_service_en_in.pdf": [
+      {"q": "Which courts handle disputes?", "relevant_if_contains": ["court"]},
+      {"q": "Which country's law applies?", "relevant_if_contains": ["governed by", "california"]},
+      {"q": "Can Google block or delete my account?", "relevant_if_contains": ["suspend", "terminat"]},
+      {"q": "Is Google responsible if its services cause me losses?", "relevant_if_contains": ["liabilit"]},
+      {"q": "Do I have to cover Google's costs for legal claims against it?", "relevant_if_contains": ["indemnif"]},
+      {"q": "What rights does Google get over files I upload?", "relevant_if_contains": ["licen"]},
+      {"q": "Will I be told before these terms change?", "relevant_if_contains": ["notice"]},
+      {"q": "How is my information handled?", "relevant_if_contains": ["privacy"]},
+      {"q": "Which Google company is my contract with in India?", "relevant_if_contains": ["india"]},
+      {"q": "Does Google promise the services will work?", "relevant_if_contains": ["warrant"]},
+      {"q": "warranty disclaimer", "style": "exact", "relevant_if_contains": ["warrant"]},
+      {"q": "governing law and jurisdiction", "style": "exact", "relevant_if_contains": ["governed by", "court"]},
+      {"q": "indemnity", "style": "exact", "relevant_if_contains": ["indemnif"]},
+      {"q": "suspension or termination of services", "style": "exact", "relevant_if_contains": ["suspend", "terminat"]},
+      {"q": "intellectual property rights licence", "style": "exact", "relevant_if_contains": ["licen", "intellectual property"]}
+    ]
+  }
+}

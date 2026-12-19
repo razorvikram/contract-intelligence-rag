@@ -1,0 +1,15 @@
+# Runtime dependencies. Tested 19 Dec 2026 on Python 3.12 (Docker/CI) and 3.14 (local).
+# In Docker/CI torch is installed first from the CPU-only index (see Dockerfile), which keeps
+# the image ~1.5 GB smaller than the default CUDA build.
+pymupdf>=1.24
+pypdf>=4.0
+python-docx>=1.1
+sentence-transformers>=3.0
+faiss-cpu>=1.8
+scikit-learn>=1.4
+numpy>=1.26
+torch>=2.2
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+ollama>=0.3   # only used when LLM_PROVIDER=ollama (local)
