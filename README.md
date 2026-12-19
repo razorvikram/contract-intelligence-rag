@@ -5,6 +5,8 @@
 **Live demo:** https://razorvikram.github.io/contract-intelligence-rag/ (no sign-up; try the
 bundled Google / Apple terms with one click, or upload your own contract).
 
+[![Demo: page-cited answer with evidence passages, then a full risk report](docs/assets/demo.gif)](https://razorvikram.github.io/contract-intelligence-rag/)
+
 The page loads instantly from GitHub Pages and calls the API on Azure Container Apps
 ([direct link](https://contract-intelligence.happymushroom-9aaba141.centralindia.azurecontainerapps.io)).
 The API scales to zero on the free tier. The page wakes it in the background and shows a live
