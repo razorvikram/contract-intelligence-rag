@@ -2,18 +2,33 @@
 
 ![CI](../../actions/workflows/ci.yml/badge.svg)
 
-**Live demo:** https://contract-intelligence.happymushroom-9aaba141.centralindia.azurecontainerapps.io
-(Azure Container Apps, scale-to-zero: the first request after idle takes ~30 s to wake up.)
+**Live demo:** https://razorvikram.github.io/contract-intelligence-rag/ (no sign-up; try the
+bundled Google / Apple terms with one click, or upload your own contract).
+
+The page loads instantly from GitHub Pages and calls the API on Azure Container Apps
+([direct link](https://contract-intelligence.happymushroom-9aaba141.centralindia.azurecontainerapps.io)).
+The API scales to zero on the free tier. The page wakes it in the background and shows a live
+status, so visitors never face a blank, hanging page.
 
 RAG system that reads a contract (PDF / DOCX), finds the clauses that matter, and produces a
 cited risk report or answers questions. Runs fully local with Ollama, or as a Dockerised
 FastAPI service on Azure with a free cloud LLM (Groq).
 
-**Stack:** Python · Sentence-Transformers · FAISS · scikit-learn · FastAPI · Docker ·
+**Stack:** Python · Sentence-Transformers (served via ONNX Runtime) · FAISS · scikit-learn · FastAPI · Docker ·
 MLflow · pytest · GitHub Actions · Azure Container Apps · Ollama / Groq (GPT-OSS 120B)
 
 Live results (19 Dec 2026): a governing-law question on the Google ToS was answered correctly
 with the p.16 citation in ~10 s; a full 5-section risk report on the Apple terms took ~8 s.
+After the serving optimisations below, a question on a bundled sample is answered in ~1 s
+when the API is warm.
+
+### Serving optimisations (cold start)
+| Change | Why |
+|---|---|
+| Embeddings on **ONNX Runtime** (fastembed) instead of PyTorch | The image no longer ships PyTorch; parity check: cosine similarity 1.000 against sentence-transformers, and the retrieval evaluation is unchanged (hit@5 0.90, MRR 0.769) |
+| Embedding model and sample contracts **baked into the image**, and indexed in a background thread at startup | `/health` answers immediately; the first sample question pays no indexing cost |
+| Static front end on **GitHub Pages** (CORS restricted to that origin) | The page appears instantly even while the API container is waking up |
+| **Groq model fallback** (`gpt-oss-120b` → `gpt-oss-20b`) on a daily-quota 429 or a retired model | The free tier allows ~100 requests/day per model; one busy day no longer takes the demo down (unit-tested) |
 
 ## Pipeline
 1. **Load**: PyMuPDF per page (keeps ligatures; pypdf broke "conflict" into "con ict"),

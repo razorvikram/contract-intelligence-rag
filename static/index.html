@@ -56,10 +56,10 @@
       <label for="q">Question</label>
       <input id="q" type="text" placeholder="e.g. Which law governs disputes? Can I get a refund?">
       <div class="row" id="chips">
-        <button class="chip" type="button">Which country's law governs disputes?</button>
-        <button class="chip" type="button">Can they suspend or close my account?</button>
-        <button class="chip" type="button">Can I get a refund?</button>
-        <button class="chip" type="button">What is their liability limited to?</button>
+        <button class="chip" type="button" data-sample="google">Google: which country's law governs disputes?</button>
+        <button class="chip" type="button" data-sample="google">Google: can they suspend my account?</button>
+        <button class="chip" type="button" data-sample="apple">Apple: can I get a refund?</button>
+        <button class="chip" type="button" data-sample="apple">Apple: can my family use what I bought?</button>
       </div>
     </div>
     <div class="row">
@@ -109,7 +109,12 @@ async function wake() {
 
 document.querySelectorAll('input[name=src]').forEach(r =>
   r.addEventListener('change', () => { $('file').hidden = r.value !== 'upload' || !r.checked; }));
-document.querySelectorAll('#chips .chip').forEach(c => c.onclick = () => { $('q').value = c.textContent; send('/ask', true); });
+document.querySelectorAll('#chips .chip').forEach(c => c.onclick = () => {
+  const radio = document.querySelector(`input[name=src][value=${c.dataset.sample}]`);
+  radio.checked = true; $('file').hidden = true;
+  $('q').value = c.textContent.replace(/^\w+: /, '').replace(/^./, s => s.toUpperCase());
+  send('/ask', true);
+});
 
 async function send(path, withQuestion) {
   const src = document.querySelector('input[name=src]:checked').value;

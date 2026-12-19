@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -42,7 +42,7 @@
   <p class="sub">Ask questions about a contract or generate a risk report. Answers come only from the
     document, with page citations. <span id="links"></span></p>
 
-  <div id="status"><span class="dot"></span><span id="statusText">Connecting to the serverâ€¦</span></div>
+  <div id="status"><span class="dot"></span><span id="statusText">Connecting to the server…</span></div>
 
   <div class="card">
     <label>Contract</label>
@@ -56,10 +56,10 @@
       <label for="q">Question</label>
       <input id="q" type="text" placeholder="e.g. Which law governs disputes? Can I get a refund?">
       <div class="row" id="chips">
-        <button class="chip" type="button">Which country's law governs disputes?</button>
-        <button class="chip" type="button">Can they suspend or close my account?</button>
-        <button class="chip" type="button">Can I get a refund?</button>
-        <button class="chip" type="button">What is their liability limited to?</button>
+        <button class="chip" type="button" data-sample="google">Google: which country's law governs disputes?</button>
+        <button class="chip" type="button" data-sample="google">Google: can they suspend my account?</button>
+        <button class="chip" type="button" data-sample="apple">Apple: can I get a refund?</button>
+        <button class="chip" type="button" data-sample="apple">Apple: can my family use what I bought?</button>
       </div>
     </div>
     <div class="row">
@@ -92,13 +92,13 @@ async function wake() {
   const t0 = Date.now();
   for (let i = 0; i < 60; i++) {
     const s = Math.round((Date.now() - t0) / 1000);
-    if (i > 0) setStatus('', `Waking up the server (free tier sleeps when idle)â€¦ ${s}s. You can pick a question meanwhile.`);
+    if (i > 0) setStatus('', `Waking up the server (free tier sleeps when idle)… ${s}s. You can pick a question meanwhile.`);
     try {
       const r = await fetch(API + '/health', { cache: 'no-store' });
       if (r.ok) {
         const h = await r.json();
         ready = true;
-        setStatus('ok', `Server ready${s > 2 ? ` (woke up in ${s}s)` : ''} Â· LLM: ${h.llm}`);
+        setStatus('ok', `Server ready${s > 2 ? ` (woke up in ${s}s)` : ''} · LLM: ${h.llm}`);
         return;
       }
     } catch (e) { /* container still starting */ }
@@ -109,7 +109,12 @@ async function wake() {
 
 document.querySelectorAll('input[name=src]').forEach(r =>
   r.addEventListener('change', () => { $('file').hidden = r.value !== 'upload' || !r.checked; }));
-document.querySelectorAll('#chips .chip').forEach(c => c.onclick = () => { $('q').value = c.textContent; send('/ask', true); });
+document.querySelectorAll('#chips .chip').forEach(c => c.onclick = () => {
+  const radio = document.querySelector(`input[name=src][value=${c.dataset.sample}]`);
+  radio.checked = true; $('file').hidden = true;
+  $('q').value = c.textContent.replace(/^\w+: /, '').replace(/^./, s => s.toUpperCase());
+  send('/ask', true);
+});
 
 async function send(path, withQuestion) {
   const src = document.querySelector('input[name=src]:checked').value;
@@ -127,9 +132,9 @@ async function send(path, withQuestion) {
     fd.append('question', q);
   }
   setBusy(true);
-  if (!ready) show('Waiting for the server to wake upâ€¦');
+  if (!ready) show('Waiting for the server to wake up…');
   while (!ready) await new Promise(res => setTimeout(res, 500));
-  show(withQuestion ? 'Searching the contractâ€¦' : 'Reviewing every risk areaâ€¦ (about 10â€“30 s)');
+  show(withQuestion ? 'Searching the contract…' : 'Reviewing every risk area… (about 10–30 s)');
   try {
     const r = await fetch(API + path, { method: 'POST', body: fd });
     const data = await r.json();
@@ -139,7 +144,7 @@ async function send(path, withQuestion) {
       $('src').textContent = 'Sources: ' + data.sources.map(s => `${s.cite} (${s.score})`).join(', ');
     } else {
       show(data.report_markdown);
-      $('src').textContent = `Risk level: ${data.risk_level} Â· ${data.pages} pages Â· ${data.chunks} chunks Â· ${data.evidence_chunks_used} evidence chunks Â· ${data.llm_model} Â· ${data.llm_seconds}s`;
+      $('src').textContent = `Risk level: ${data.risk_level} · ${data.pages} pages · ${data.chunks} chunks · ${data.evidence_chunks_used} evidence chunks · ${data.llm_model} · ${data.llm_seconds}s`;
     }
   } catch (e) { show('Error: ' + e.message, true); }
   finally { setBusy(false); }
