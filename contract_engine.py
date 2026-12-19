@@ -267,7 +267,8 @@ EXCERPTS:
 
 QUESTION: {question}"""
     return {"question": question, "answer": llm(prompt),
-            "sources": [{"cite": cite(c), "score": round(s, 3)} for c, s in hits]}
+            "sources": [{"cite": cite(c), "score": round(s, 3), "page": c.page,
+                         "excerpt": c.text[:420]} for c, s in hits]}
 
 
 def risk_report(idx: ContractIndex) -> dict:
