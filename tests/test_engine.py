@@ -87,7 +87,7 @@ def test_risk_report_parses_level_and_completeness(sample_index, monkeypatch):
 def test_provider_selection(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "groq")
     monkeypatch.delenv("GROQ_MODEL", raising=False)
-    assert llm_client.model_name() == "llama-3.3-70b-versatile"
+    assert llm_client.model_name() == "openai/gpt-oss-120b"
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
         llm_client.chat("hi")

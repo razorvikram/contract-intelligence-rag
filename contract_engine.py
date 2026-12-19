@@ -14,7 +14,7 @@ Usage:
   python contract_engine.py batch                     # risk report for every PDF/DOCX in this folder
 
 Env: LLM_PROVIDER ("ollama" default, or "groq" with GROQ_API_KEY), OLLAMA_MODEL (default "mistral"),
-     GROQ_MODEL (default llama-3.3-70b-versatile), EMBED_MODEL (default all-MiniLM-L6-v2)
+     GROQ_MODEL (default openai/gpt-oss-120b), EMBED_MODEL (default all-MiniLM-L6-v2)
 """
 
 from __future__ import annotations

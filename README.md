@@ -2,12 +2,18 @@
 
 ![CI](../../actions/workflows/ci.yml/badge.svg)
 
+**Live demo:** https://contract-intelligence.happymushroom-9aaba141.centralindia.azurecontainerapps.io
+(Azure Container Apps, scale-to-zero: the first request after idle takes ~30 s to wake up.)
+
 RAG system that reads a contract (PDF / DOCX), finds the clauses that matter, and produces a
 cited risk report or answers questions. Runs fully local with Ollama, or as a Dockerised
-FastAPI service with a free cloud LLM (Groq) for deployment.
+FastAPI service on Azure with a free cloud LLM (Groq).
 
 **Stack:** Python · Sentence-Transformers · FAISS · scikit-learn · FastAPI · Docker ·
-MLflow · pytest · GitHub Actions · Azure Container Apps · Ollama / Groq (Llama 3.3 70B)
+MLflow · pytest · GitHub Actions · Azure Container Apps · Ollama / Groq (GPT-OSS 120B)
+
+Live results (19 Dec 2026): a governing-law question on the Google ToS was answered correctly
+with the p.16 citation in ~10 s; a full 5-section risk report on the Apple terms took ~8 s.
 
 ## Pipeline
 1. **Load**: PyMuPDF per page (keeps ligatures; pypdf broke "conflict" into "con ict"),
@@ -94,5 +100,6 @@ Container Registry. Azure Container Apps runs that image on its free monthly all
 | 19 Dec 2026 | Chunks stopped at page breaks | governing-law clause split over p.15/16; answered "Not stated" | overlap carried across pages (MRR 0.71 → 0.77) |
 | 19 Dec 2026 | Hybrid retrieval assumed better | evaluation: hit@5 0.80 vs 0.90 for vector | vector default, hybrid kept as an option |
 | 19 Dec 2026 | LLM backend errors | Ollama crash surfaced as HTTP 500 | wrapped as 502 with the reason |
+| 19 Dec 2026 | Groq retired Llama 3.3 70B from the free tier | live `/ask` returned 502 `model_not_found` | default switched to `openai/gpt-oss-120b`, set via `GROQ_MODEL` without a rebuild |
 
 *AI-generated drafts, not legal advice. Verify against the cited pages.*

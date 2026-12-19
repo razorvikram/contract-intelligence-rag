@@ -17,7 +17,9 @@ import urllib.error
 import urllib.request
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULTS = {"ollama": "mistral", "groq": "llama-3.3-70b-versatile"}
+# Groq moved llama-3.3-70b-versatile to its Enterprise plan (Dec 2026); gpt-oss-120b is the
+# strongest model on the free tier. Override with GROQ_MODEL.
+DEFAULTS = {"ollama": "mistral", "groq": "openai/gpt-oss-120b"}
 
 
 def provider() -> str:
@@ -59,7 +61,7 @@ def _groq(prompt: str, temperature: float, retries: int = 3) -> str:
     body = json.dumps({
         "model": model_name(),
         "temperature": temperature,
-        "max_tokens": 2048,
+        "max_tokens": 4096,  # gpt-oss reasons before answering; leave room so the report is not cut
         "messages": [{"role": "user", "content": prompt}],
     }).encode()
     req = urllib.request.Request(GROQ_URL, data=body, method="POST", headers={

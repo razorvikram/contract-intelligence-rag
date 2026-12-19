@@ -11,7 +11,12 @@ with scale-to-zero.
    verification; nothing is charged unless you upgrade to pay-as-you-go yourself).
 2. Get a free Groq API key at https://console.groq.com/keys (no card).
 3. Make the image public once: GitHub → your profile → Packages → `contract-intelligence-rag`
-   → Package settings → Change visibility → Public.
+   → Package settings → Change visibility → Public. (Done on 19 Dec 2026.)
+
+If pasting into Cloud Shell does not work, create the app with `--secrets groq-key=placeholder`,
+then set the real key in the portal: Container App → Security → Secrets → `groq-key` → Edit,
+tick the restart box, Save, and restart the revision:
+`az containerapp revision restart -n contract-intelligence -g contract-rag-rg --revision <name>`.
 
 ## Deploy (paste into Azure Cloud Shell)
 Open portal.azure.com, click the `>_` Cloud Shell icon, choose Bash (the Azure CLI is already there):
