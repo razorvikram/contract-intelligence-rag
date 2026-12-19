@@ -54,31 +54,54 @@ def _ollama(prompt: str, temperature: float) -> str:
     return resp["message"]["content"].strip()
 
 
+last_model_used: str | None = None
+
+
+def groq_models() -> list[str]:
+    """Primary model, then fallbacks. Groq's free tier allows ~100 requests/day *per model*, and
+    models get retired (llama-3.3-70b did, Dec 2026), so a daily-limit 429 or a 404 moves on to
+    the next model instead of failing the demo."""
+    fallbacks = os.environ.get("GROQ_FALLBACK_MODELS", "openai/gpt-oss-20b")
+    chain = [model_name()] + [m.strip() for m in fallbacks.split(",") if m.strip()]
+    return list(dict.fromkeys(chain))
+
+
 def _groq(prompt: str, temperature: float, retries: int = 3) -> str:
+    global last_model_used
     key = os.environ.get("GROQ_API_KEY")
     if not key:
         raise RuntimeError("LLM_PROVIDER=groq but GROQ_API_KEY is not set")
-    body = json.dumps({
-        "model": model_name(),
-        "temperature": temperature,
-        "max_tokens": 4096,  # gpt-oss reasons before answering; leave room so the report is not cut
-        "messages": [{"role": "user", "content": prompt}],
-    }).encode()
-    req = urllib.request.Request(GROQ_URL, data=body, method="POST", headers={
-        "Authorization": f"Bearer {key}",
-        "Content-Type": "application/json",
-        "User-Agent": "contract-intelligence-engine/1.0",
-    })
-    for attempt in range(retries):
-        try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                data = json.load(r)
-            return data["choices"][0]["message"]["content"].strip()
-        except urllib.error.HTTPError as e:
-            # 429 = free-tier rate limit; back off and retry instead of failing the request.
-            if e.code == 429 and attempt < retries - 1:
-                time.sleep(float(e.headers.get("retry-after", 2 ** (attempt + 1))))
-                continue
-            detail = e.read().decode(errors="ignore")[:300]
-            raise RuntimeError(f"Groq API error {e.code}: {detail}") from None
-    raise RuntimeError("Groq API: retries exhausted")
+    errors = []
+    for model in groq_models():
+        body = json.dumps({
+            "model": model,
+            "temperature": temperature,
+            "max_tokens": 4096,  # gpt-oss reasons before answering; leave room so the report is not cut
+            "messages": [{"role": "user", "content": prompt}],
+        }).encode()
+        req = urllib.request.Request(GROQ_URL, data=body, method="POST", headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "User-Agent": "contract-intelligence-engine/1.0",
+        })
+        for attempt in range(retries):
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    data = json.load(r)
+                last_model_used = model
+                return data["choices"][0]["message"]["content"].strip()
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode(errors="ignore")[:300]
+                wait = float(e.headers.get("retry-after", 2 ** (attempt + 1)))
+                daily = e.headers.get("x-should-retry") == "false" or wait > 30
+                if e.code == 429 and not daily and attempt < retries - 1:
+                    time.sleep(wait)  # per-minute limit: clears in seconds
+                    continue
+                errors.append(f"{model}: HTTP {e.code} {detail[:120]}")
+                if e.code in (429, 404, 503):  # daily quota / retired model / overloaded -> next model
+                    break
+                raise RuntimeError(f"Groq API error {e.code}: {detail}") from None
+            except (urllib.error.URLError, TimeoutError) as e:
+                errors.append(f"{model}: {e}")
+                break
+    raise RuntimeError("Groq API: all models failed: " + " | ".join(errors))

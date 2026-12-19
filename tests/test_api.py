@@ -1,7 +1,10 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
-import app as app_module
+os.environ.setdefault("WARM_UP", "0")  # tests index samples on demand, not in a background thread
+import app as app_module  # noqa: E402
 import contract_engine as ce
 from conftest import SAMPLE
 
@@ -57,6 +60,24 @@ def test_llm_error_becomes_502(monkeypatch):
     monkeypatch.setattr(ce, "llm", boom)
     r = TestClient(app_module.app).post("/ask", files=upload(), data={"question": "x"})
     assert r.status_code == 502
+
+
+def test_ask_with_bundled_sample(client):
+    r = client.post("/ask", data={"question": "Which law governs?", "sample": "google"})
+    assert r.status_code == 200 and r.json()["sources"]
+    assert client.get("/samples").json()["samples"] == ["apple", "google"]
+
+
+def test_unknown_sample_and_missing_input(client):
+    assert client.post("/ask", data={"question": "x", "sample": "nope"}).status_code == 404
+    assert client.post("/ask", data={"question": "x"}).status_code == 400
+
+
+def test_cors_allows_the_github_pages_front_end(client):
+    r = client.get("/health", headers={"Origin": "https://razorvikram.github.io"})
+    assert r.headers.get("access-control-allow-origin") == "https://razorvikram.github.io"
+    r = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in r.headers
 
 
 def test_report(client, monkeypatch):

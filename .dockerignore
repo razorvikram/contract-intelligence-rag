@@ -16,3 +16,5 @@ mlflow.db
 *.ipynb
 *.pdf
 *.docx
+!Apple_contract.pdf
+!google_terms_of_service_en_in.pdf

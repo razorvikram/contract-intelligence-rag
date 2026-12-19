@@ -8,6 +8,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      FASTEMBED_CACHE: /home/runner/.cache/fastembed
     steps:
       - uses: actions/checkout@v4
 
@@ -16,16 +18,14 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install (CPU-only torch)
-        run: |
-          pip install --index-url https://download.pytorch.org/whl/cpu torch
-          pip install -r requirements-dev.txt
+      - name: Install (serving stack, no PyTorch)
+        run: pip install -r requirements-dev.txt
 
       - name: Cache embedding model
         uses: actions/cache@v4
         with:
-          path: ~/.cache/huggingface
-          key: hf-all-MiniLM-L6-v2
+          path: ~/.cache/fastembed
+          key: fastembed-all-MiniLM-L6-v2
 
       - name: Unit and API tests (LLM mocked, no key needed)
         run: pytest -q
@@ -48,10 +48,18 @@ jobs:
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Smoke test /health
+      - name: Smoke test /health, startup time and image size
         run: |
+          docker image ls contract-intelligence:ci --format 'image size: {{.Size}}'
+          start=$(date +%s.%N)
           docker run -d --name app -p 8000:8000 -e LLM_PROVIDER=groq contract-intelligence:ci
-          for i in $(seq 1 30); do curl -sf http://localhost:8000/health && exit 0; sleep 2; done
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8000/health; then
+              echo; echo "ready after $(echo "$(date +%s.%N) - $start" | bc) s"
+              curl -sf http://localhost:8000/samples; exit 0
+            fi
+            sleep 0.5
+          done
           docker logs app; exit 1
 
   publish:

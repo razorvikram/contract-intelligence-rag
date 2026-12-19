@@ -144,13 +144,41 @@ def chunk_pages(pages: list[tuple[int | None, str]]) -> list[Chunk]:
 _EMBEDDERS: dict[str, object] = {}
 
 
-def get_embedder(name: str):
-    """Load each embedding model once per process (the web app indexes many uploads)."""
-    if name not in _EMBEDDERS:
+class _OnnxEmbedder:
+    """all-MiniLM-L6-v2 through ONNX Runtime (fastembed). Same vectors as sentence-transformers
+    (cosine 1.000 on a parity check) without PyTorch: the Docker image drops ~1 GB and the
+    cold start on scale-to-zero falls accordingly."""
+
+    def __init__(self, name: str):
+        from fastembed import TextEmbedding
+        repo = name if "/" in name else f"sentence-transformers/{name}"
+        self.model = TextEmbedding(repo, cache_dir=os.environ.get("FASTEMBED_CACHE"))
+
+    def encode(self, texts, **_):
+        v = np.asarray(list(self.model.embed(list(texts))), dtype=np.float32)
+        return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
+class _TorchEmbedder:
+    def __init__(self, name: str):
         import torch
         from sentence_transformers import SentenceTransformer
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        _EMBEDDERS[name] = SentenceTransformer(name, device=device)
+        self.model = SentenceTransformer(name, device="cuda" if torch.cuda.is_available() else "cpu")
+
+    def encode(self, texts, **_):
+        return self.model.encode(list(texts), convert_to_numpy=True, normalize_embeddings=True,
+                                 show_progress_bar=False)
+
+
+def get_embedder(name: str):
+    """Load each embedding model once per process (the web app indexes many uploads).
+    EMBED_BACKEND=onnx (default when fastembed is installed) or torch."""
+    if name not in _EMBEDDERS:
+        backend = os.environ.get("EMBED_BACKEND")
+        if backend is None:
+            import importlib.util
+            backend = "onnx" if importlib.util.find_spec("fastembed") else "torch"
+        _EMBEDDERS[name] = _OnnxEmbedder(name) if backend == "onnx" else _TorchEmbedder(name)
     return _EMBEDDERS[name]
 
 
@@ -165,8 +193,7 @@ class ContractIndex:
             raise ValueError(f"{path.name}: nothing to index")
         self.embed_model = os.environ.get("EMBED_MODEL", "all-MiniLM-L6-v2")
         self.embedder = get_embedder(self.embed_model)
-        vectors = self.embedder.encode([c.text for c in self.chunks], convert_to_numpy=True,
-                                       normalize_embeddings=True, show_progress_bar=False)
+        vectors = self.embedder.encode([c.text for c in self.chunks])
         # Normalised vectors + inner product = cosine similarity.
         self.index = faiss.IndexFlatIP(vectors.shape[1])
         self.index.add(vectors.astype(np.float32))
@@ -186,7 +213,7 @@ class ContractIndex:
             raise ValueError(f"unknown retrieval mode {mode!r}")
         n = self.index.ntotal
         pool = min(pool, n)  # asking FAISS for more than it has returns -1 indices
-        q = self.embedder.encode([query], convert_to_numpy=True, normalize_embeddings=True)
+        q = self.embedder.encode([query])
         vec_scores, vec_ids = self.index.search(q.astype(np.float32), pool)
         vector_rank = [int(i) for i in vec_ids[0] if i >= 0]
         cosine = {int(i): float(s) for i, s in zip(vec_ids[0], vec_scores[0]) if i >= 0}

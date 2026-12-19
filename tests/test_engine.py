@@ -94,3 +94,36 @@ def test_provider_selection(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "nope")
     with pytest.raises(ValueError):
         llm_client.provider()
+
+
+def test_groq_falls_back_when_daily_quota_is_used(monkeypatch):
+    """A daily-limit 429 on the primary model moves to the fallback instead of failing."""
+    import io
+    import json
+    import urllib.error
+
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
+    monkeypatch.setenv("GROQ_FALLBACK_MODELS", "openai/gpt-oss-20b")
+    tried = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        model = json.loads(req.data)["model"]
+        tried.append(model)
+        if model == "openai/gpt-oss-120b":
+            hdrs = {"retry-after": "864", "x-should-retry": "false"}
+            raise urllib.error.HTTPError(req.full_url, 429, "rate", hdrs, io.BytesIO(b"daily limit"))
+        return Resp(json.dumps({"choices": [{"message": {"content": "ok from 20b"}}]}).encode())
+
+    monkeypatch.setattr(llm_client.urllib.request, "urlopen", fake_urlopen)
+    assert llm_client.chat("hi") == "ok from 20b"
+    assert tried == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+    assert llm_client.last_model_used == "openai/gpt-oss-20b"
